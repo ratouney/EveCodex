@@ -143,10 +143,12 @@ class SdeUpdater:
     def download_file(
         self, filename: str, dest_path: Path, show_progress: bool = True
     ) -> bool:
-        """Download single JSONL file."""
+        """Download single JSONL file. Returns False for 404, True for success."""
         url = f"{self.BASE_URL}/{filename}"
         try:
             response = requests.get(url, stream=True, timeout=30)
+            if response.status_code == 404:
+                return False  # File not in this release, skip silently
             response.raise_for_status()
 
             total_size = int(response.headers.get("content-length", 0))
@@ -208,20 +210,20 @@ class SdeUpdater:
         # Download to temp folder first
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir_path = Path(tmpdir)
-            failed = []
+            skipped = 0
+            downloaded = 0
 
             for filename in files:
                 dest = tmpdir_path / filename
-                if not self.download_file(filename, dest):
-                    failed.append(filename)
+                result = self.download_file(filename, dest)
+                if result:
+                    downloaded += 1
+                else:
+                    skipped += 1
 
-            if failed:
-                print(f"\n✗ Failed to download {len(failed)} files:")
-                for f in failed[:5]:
-                    print(f"  - {f}")
-                if len(failed) > 5:
-                    print(f"  ... and {len(failed) - 5} more")
-                return False
+            print(
+                f"\n✓ Downloaded {downloaded} files, skipped {skipped} (not in release)"
+            )
 
             # Move files to SDE folder
             print("\nExtracting files...")

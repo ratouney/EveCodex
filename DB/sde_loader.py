@@ -38,7 +38,7 @@ class SdeLoader:
 
         self.db.execute(f"""
             CREATE TABLE IF NOT EXISTS {table_name} AS
-            SELECT * FROM read_json_auto('{file_path}')
+            SELECT * FROM read_json_auto('{file_path}', union_by_name=true)
         """)
         self.tables_loaded.add(table_name)
         return True
